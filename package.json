@@ -1,0 +1,30 @@
+{
+  "name": "media-x",
+  "version": "1.0.0",
+  "description": "A comprehensive social media platform combining WhatsApp, Line, and WeChat features for the Indian market",
+  "main": "server/index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "cd server && npm run dev",
+    "client": "cd client && npm start",
+    "build": "cd client && npm run build",
+    "install-deps": "npm install && cd server && npm install && cd ../client && npm install",
+    "start": "cd server && npm start"
+  },
+  "keywords": [
+    "social-media",
+    "messaging",
+    "whatsapp",
+    "wechat",
+    "line",
+    "india",
+    "chat",
+    "payments",
+    "react-native"
+  ],
+  "author": "Media-X Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

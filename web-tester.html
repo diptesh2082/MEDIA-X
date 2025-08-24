@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Media-X API Tester</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+            padding: 25px;
+            border: 2px solid #f0f0f0;
+            border-radius: 10px;
+            background: #fafafa;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+            border-bottom: 2px solid #4ECDC4;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #4ECDC4;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #74b9ff, #0984e3);
+        }
+
+        .response {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .response h3 {
+            color: #495057;
+            margin-bottom: 10px;
+        }
+
+        .response pre {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-online {
+            background: #48bb78;
+        }
+
+        .status-offline {
+            background: #f56565;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .endpoint-item {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #4ECDC4;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .method-get { border-left-color: #48bb78; }
+        .method-post { border-left-color: #ed8936; }
+        .method-put { border-left-color: #4299e1; }
+        .method-delete { border-left-color: #f56565; }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4ECDC4;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Media-X API Tester</h1>
+            <p>Test your Go backend API endpoints</p>
+            <div style="margin-top: 15px;">
+                <span id="serverStatus" class="status-indicator status-offline"></span>
+                <span id="serverStatusText">Checking server status...</span>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- Server Health Check -->
+            <div class="section">
+                <h2>🏥 Server Health Check</h2>
+                <button class="btn" onclick="checkHealth()">Check Health</button>
+                <button class="btn btn-secondary" onclick="checkAllEndpoints()">Test All Endpoints</button>
+                <div id="healthResponse" class="response" style="display: none;">
+                    <h3>Response:</h3>
+                    <pre id="healthResult"></pre>
+                </div>
+            </div>
+
+            <!-- Authentication Testing -->
+            <div class="section">
+                <h2>🔐 Authentication</h2>
+                <div class="grid">
+                    <div>
+                        <div class="form-group">
+                            <label for="phoneNumber">Phone Number:</label>
+                            <input type="text" id="phoneNumber" placeholder="+919876543210" value="+919876543210">
+                        </div>
+                        <div class="form-group">
+                            <label for="countryCode">Country Code:</label>
+                            <input type="text" id="countryCode" placeholder="+91" value="+91">
+                        </div>
+                        <button class="btn" onclick="testRegister()">Test Register</button>
+                        <button class="btn" onclick="testLogin()">Test Login</button>
+                    </div>
+                    <div>
+                        <div class="form-group">
+                            <label for="otp">OTP:</label>
+                            <input type="text" id="otp" placeholder="123456" value="123456">
+                        </div>
+                        <div class="form-group">
+                            <label for="verificationId">Verification ID:</label>
+                            <input type="text" id="verificationId" placeholder="verification_id_here">
+                        </div>
+                        <button class="btn" onclick="testVerifyOTP()">Verify OTP</button>
+                        <button class="btn" onclick="testResendOTP()">Resend OTP</button>
+                    </div>
+                </div>
+                <div id="authResponse" class="response" style="display: none;">
+                    <h3>Response:</h3>
+                    <pre id="authResult"></pre>
+                </div>
+            </div>
+
+            <!-- API Endpoints Overview -->
+            <div class="section">
+                <h2>📋 Available API Endpoints</h2>
+                <div class="grid">
+                    <div class="endpoint-item method-get">
+                        <strong>GET /health</strong>
+                        <p>Server health check</p>
+                    </div>
+                    <div class="endpoint-item method-post">
+                        <strong>POST /api/v1/auth/register</strong>
+                        <p>User registration with phone</p>
+                    </div>
+                    <div class="endpoint-item method-post">
+                        <strong>POST /api/v1/auth/login</strong>
+                        <p>User login</p>
+                    </div>
+                    <div class="endpoint-item method-post">
+                        <strong>POST /api/v1/auth/verify-otp</strong>
+                        <p>OTP verification</p>
+                    </div>
+                    <div class="endpoint-item method-get">
+                        <strong>GET /api/v1/users/profile</strong>
+                        <p>Get user profile (requires auth)</p>
+                    </div>
+                    <div class="endpoint-item method-get">
+                        <strong>GET /api/v1/chats/</strong>
+                        <p>Get user chats (requires auth)</p>
+                    </div>
+                    <div class="endpoint-item method-post">
+                        <strong>POST /api/v1/messages/</strong>
+                        <p>Send message (requires auth)</p>
+                    </div>
+                    <div class="endpoint-item method-get">
+                        <strong>GET /api/v1/ws</strong>
+                        <p>WebSocket connection</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WebSocket Testing -->
+            <div class="section">
+                <h2>🔌 WebSocket Testing</h2>
+                <button class="btn" onclick="connectWebSocket()">Connect WebSocket</button>
+                <button class="btn" onclick="disconnectWebSocket()">Disconnect</button>
+                <button class="btn btn-secondary" onclick="sendTestMessage()">Send Test Message</button>
+                <div id="wsResponse" class="response" style="display: none;">
+                    <h3>WebSocket Messages:</h3>
+                    <pre id="wsResult"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8080';
+        let wsConnection = null;
+        let authToken = null;
+
+        // Check server status on page load
+        window.addEventListener('load', () => {
+            checkHealth();
+        });
+
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                const data = await response.json();
+                
+                document.getElementById('healthResponse').style.display = 'block';
+                document.getElementById('healthResult').textContent = JSON.stringify(data, null, 2);
+                
+                // Update status indicator
+                const statusEl = document.getElementById('serverStatus');
+                const statusTextEl = document.getElementById('serverStatusText');
+                
+                if (response.ok) {
+                    statusEl.className = 'status-indicator status-online';
+                    statusTextEl.textContent = 'Server Online';
+                } else {
+                    statusEl.className = 'status-indicator status-offline';
+                    statusTextEl.textContent = 'Server Error';
+                }
+            } catch (error) {
+                document.getElementById('healthResponse').style.display = 'block';
+                document.getElementById('healthResult').textContent = `Error: ${error.message}`;
+                
+                document.getElementById('serverStatus').className = 'status-indicator status-offline';
+                document.getElementById('serverStatusText').textContent = 'Server Offline';
+            }
+        }
+
+        async function testRegister() {
+            const phoneNumber = document.getElementById('phoneNumber').value;
+            const countryCode = document.getElementById('countryCode').value;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        phone_number: phoneNumber,
+                        country_code: countryCode
+                    })
+                });
+                
+                const data = await response.json();
+                displayAuthResponse(data, response.status);
+            } catch (error) {
+                displayAuthResponse({ error: error.message }, 500);
+            }
+        }
+
+        async function testLogin() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        phone_number: document.getElementById('phoneNumber').value,
+                        country_code: document.getElementById('countryCode').value
+                    })
+                });
+                
+                const data = await response.json();
+                displayAuthResponse(data, response.status);
+            } catch (error) {
+                displayAuthResponse({ error: error.message }, 500);
+            }
+        }
+
+        async function testVerifyOTP() {
+            const phoneNumber = document.getElementById('phoneNumber').value;
+            const countryCode = document.getElementById('countryCode').value;
+            const otp = document.getElementById('otp').value;
+            const verificationId = document.getElementById('verificationId').value;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/auth/verify-otp`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        phone_number: phoneNumber,
+                        country_code: countryCode,
+                        otp: otp,
+                        verification_id: verificationId
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.token) {
+                    authToken = data.token;
+                }
+                displayAuthResponse(data, response.status);
+            } catch (error) {
+                displayAuthResponse({ error: error.message }, 500);
+            }
+        }
+
+        async function testResendOTP() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/auth/resend-otp`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        phone_number: document.getElementById('phoneNumber').value,
+                        country_code: document.getElementById('countryCode').value
+                    })
+                });
+                
+                const data = await response.json();
+                displayAuthResponse(data, response.status);
+            } catch (error) {
+                displayAuthResponse({ error: error.message }, 500);
+            }
+        }
+
+        function displayAuthResponse(data, status) {
+            document.getElementById('authResponse').style.display = 'block';
+            document.getElementById('authResult').textContent = `Status: ${status}\n\n${JSON.stringify(data, null, 2)}`;
+        }
+
+        async function checkAllEndpoints() {
+            const endpoints = [
+                { method: 'GET', url: '/health', name: 'Health Check' },
+                { method: 'POST', url: '/api/v1/auth/register', name: 'Register', body: { phone_number: '+919876543210', country_code: '+91' } },
+                { method: 'POST', url: '/api/v1/auth/login', name: 'Login', body: { phone_number: '+919876543210', country_code: '+91' } },
+            ];
+
+            let results = [];
+            
+            for (const endpoint of endpoints) {
+                try {
+                    const options = {
+                        method: endpoint.method,
+                        headers: { 'Content-Type': 'application/json' }
+                    };
+                    
+                    if (endpoint.body) {
+                        options.body = JSON.stringify(endpoint.body);
+                    }
+                    
+                    const response = await fetch(`${API_BASE_URL}${endpoint.url}`, options);
+                    const data = await response.json();
+                    
+                    results.push({
+                        name: endpoint.name,
+                        status: response.status,
+                        response: data
+                    });
+                } catch (error) {
+                    results.push({
+                        name: endpoint.name,
+                        status: 'ERROR',
+                        response: { error: error.message }
+                    });
+                }
+            }
+            
+            document.getElementById('healthResponse').style.display = 'block';
+            document.getElementById('healthResult').textContent = JSON.stringify(results, null, 2);
+        }
+
+        function connectWebSocket() {
+            try {
+                wsConnection = new WebSocket(`ws://localhost:8080/api/v1/ws`);
+                
+                wsConnection.onopen = function(event) {
+                    displayWsMessage('Connected to WebSocket');
+                };
+                
+                wsConnection.onmessage = function(event) {
+                    displayWsMessage(`Received: ${event.data}`);
+                };
+                
+                wsConnection.onclose = function(event) {
+                    displayWsMessage('WebSocket connection closed');
+                };
+                
+                wsConnection.onerror = function(error) {
+                    displayWsMessage(`WebSocket error: ${error}`);
+                };
+            } catch (error) {
+                displayWsMessage(`Connection error: ${error.message}`);
+            }
+        }
+
+        function disconnectWebSocket() {
+            if (wsConnection) {
+                wsConnection.close();
+                wsConnection = null;
+                displayWsMessage('Disconnected from WebSocket');
+            }
+        }
+
+        function sendTestMessage() {
+            if (wsConnection && wsConnection.readyState === WebSocket.OPEN) {
+                const message = {
+                    type: 'test',
+                    payload: {
+                        message: 'Hello from web client!',
+                        timestamp: new Date().toISOString()
+                    }
+                };
+                wsConnection.send(JSON.stringify(message));
+                displayWsMessage(`Sent: ${JSON.stringify(message)}`);
+            } else {
+                displayWsMessage('WebSocket is not connected');
+            }
+        }
+
+        function displayWsMessage(message) {
+            document.getElementById('wsResponse').style.display = 'block';
+            const currentText = document.getElementById('wsResult').textContent;
+            const timestamp = new Date().toLocaleTimeString();
+            document.getElementById('wsResult').textContent = `[${timestamp}] ${message}\n${currentText}`;
+        }
+    </script>
+</body>
+</html>

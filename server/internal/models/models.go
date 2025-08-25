@@ -6,6 +6,25 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
+// Group represents a group chat
+type Group struct {
+	ID          string    `json:"id" bson:"_id,omitempty"`
+	Name        string    `json:"name" bson:"name" validate:"required,min=1,max=100"`
+	Description string    `json:"description" bson:"description" validate:"max=500"`
+	IsPrivate   bool      `json:"is_private" bson:"is_private"`
+	CreatedBy   string    `json:"created_by" bson:"created_by" validate:"required"`
+	CreatedAt   time.Time `json:"created_at" bson:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at" bson:"updated_at"`
+}
+
+// GroupMember represents a member of a group
+type GroupMember struct {
+	GroupID  string    `json:"group_id" bson:"group_id" validate:"required"`
+	UserID   string    `json:"user_id" bson:"user_id" validate:"required"`
+	Role     string    `json:"role" bson:"role" validate:"required,oneof=admin member"`
+	JoinedAt time.Time `json:"joined_at" bson:"joined_at"`
+}
+
 type User struct {
 	ID           primitive.ObjectID `json:"id" bson:"_id,omitempty"`
 	PhoneNumber  string            `json:"phone_number" bson:"phone_number" validate:"required"`

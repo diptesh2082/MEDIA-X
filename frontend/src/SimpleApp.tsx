@@ -1,14 +1,20 @@
 import React from 'react'
-import { Box, Typography } from '@mui/material'
+import { useAuthStore } from './store/authStore'
+import { ThemeProvider } from './contexts/ThemeContext'
+import SimpleLogin from './pages/SimpleLogin'
+import SimpleChat from './pages/SimpleChat'
+import './SimpleApp.css'
+import './styles/darkmode.css'
 
 function SimpleApp() {
+  const { isAuthenticated } = useAuthStore()
+
   return (
-    <Box sx={{ p: 4 }}>
-      <Typography variant="h4">Media-X Test</Typography>
-      <Typography variant="body1">
-        If you see this, the basic React app is working!
-      </Typography>
-    </Box>
+    <ThemeProvider>
+      <div className="simple-app">
+        {isAuthenticated ? <SimpleChat /> : <SimpleLogin />}
+      </div>
+    </ThemeProvider>
   )
 }
 

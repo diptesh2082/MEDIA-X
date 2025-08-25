@@ -1,0 +1,60 @@
+/* Dark Mode Toggle Styles */
+.dark-mode-toggle {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  border-radius: 25px;
+  width: 50px;
+  height: 26px;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.3s ease;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+}
+
+.dark-mode-toggle:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+
+.dark-mode-toggle.dark {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+}
+
+.dark-mode-toggle.dark:hover {
+  box-shadow: 0 4px 15px rgba(26, 26, 46, 0.5);
+}
+
+.toggle-slider {
+  background: white;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transform: translateX(0);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.dark-mode-toggle.dark .toggle-slider {
+  transform: translateX(24px);
+  background: #2d3748;
+}
+
+.toggle-icon {
+  font-size: 0.8rem;
+  transition: all 0.3s ease;
+  transform: rotate(0deg);
+}
+
+.dark-mode-toggle.dark .toggle-icon {
+  transform: rotate(360deg);
+}
+
+/* Smooth transition for all elements when theme changes */
+* {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease !important;
+}

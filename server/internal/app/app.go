@@ -147,6 +147,7 @@ func (a *App) setupRouter() {
 	authHandler := handlers.NewAuthHandler(authService)
 	userHandler := handlers.NewUserHandler(userService)
 	chatHandler := handlers.NewChatHandler(chatService)
+	groupHandler := &handlers.GroupHandler{}
 	messageHandler := handlers.NewMessageHandler(messageService)
 	storyHandler := handlers.NewStoryHandler(storyService)
 	paymentHandler := handlers.NewPaymentHandler(paymentService)
@@ -199,6 +200,19 @@ func (a *App) setupRouter() {
 				chats.DELETE("/:id", chatHandler.DeleteChat)
 				chats.POST("/:id/members", chatHandler.AddMember)
 				chats.DELETE("/:id/members/:userId", chatHandler.RemoveMember)
+			}
+
+			// Group routes
+			groups := protected.Group("groups")
+			{
+				groups.POST("/", groupHandler.CreateGroup)
+				groups.GET("/", groupHandler.GetGroups)
+				groups.GET("/:id", groupHandler.GetGroup)
+				groups.PUT("/:id", groupHandler.UpdateGroup)
+				groups.DELETE("/:id", groupHandler.DeleteGroup)
+				groups.POST("/:id/members", groupHandler.AddMember)
+				groups.DELETE("/:id/members/:userId", groupHandler.RemoveMember)
+				groups.PUT("/:id/members/:userId/promote", groupHandler.PromoteMember)
 			}
 
 			// Message routes

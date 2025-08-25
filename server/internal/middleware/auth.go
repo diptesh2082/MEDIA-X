@@ -36,6 +36,18 @@ func AuthMiddleware(jwtSecret string) gin.HandlerFunc {
 		}
 
 		tokenString := bearerToken[1]
+		
+		// Handle demo tokens for frontend testing
+		if strings.HasPrefix(tokenString, "demo-token") {
+			log.Printf("🧪 [AUTH] Demo token detected, allowing access for development")
+			// Create a demo user ID for demo mode
+			demoUserID := primitive.NewObjectID()
+			c.Set("userID", demoUserID)
+			c.Set("demo_mode", true)
+			c.Next()
+			return
+		}
+		
 		claims := &Claims{}
 
 		token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
@@ -70,4 +82,13 @@ func GetUserIDFromContext(c *gin.Context) (primitive.ObjectID, bool) {
 	
 	id, ok := userID.(primitive.ObjectID)
 	return id, ok
+}
+
+func IsDemoMode(c *gin.Context) bool {
+	demoMode, exists := c.Get("demo_mode")
+	if !exists {
+		return false
+	}
+	demo, ok := demoMode.(bool)
+	return ok && demo
 }

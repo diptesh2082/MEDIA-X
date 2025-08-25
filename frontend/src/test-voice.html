@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Recording Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        .test-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        .button:hover {
+            background: #0056b3;
+        }
+        .button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            margin: 20px 0;
+            padding: 10px;
+            border-radius: 4px;
+            background: #e9ecef;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+        }
+        audio {
+            width: 100%;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🎤 Voice Recording Test</h1>
+        <p>This test will help us debug the voice recording functionality.</p>
+        
+        <div class="status" id="status">Ready to test...</div>
+        
+        <button id="permissionBtn" class="button">🔒 Check Microphone Permission</button>
+        <button id="recordBtn" class="button" disabled>🎙️ Start Recording</button>
+        <button id="stopBtn" class="button" disabled>⏹️ Stop Recording</button>
+        
+        <div id="audioContainer"></div>
+    </div>
+
+    <script>
+        let mediaRecorder = null;
+        let chunks = [];
+        let stream = null;
+        
+        const statusDiv = document.getElementById('status');
+        const permissionBtn = document.getElementById('permissionBtn');
+        const recordBtn = document.getElementById('recordBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const audioContainer = document.getElementById('audioContainer');
+        
+        function updateStatus(message, type = 'info') {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            console.log(`[Voice Test] ${message}`);
+        }
+        
+        permissionBtn.addEventListener('click', async () => {
+            try {
+                updateStatus('Requesting microphone permission...', 'info');
+                
+                stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                updateStatus('✅ Microphone permission granted!', 'success');
+                recordBtn.disabled = false;
+                permissionBtn.disabled = true;
+                
+                // Check MediaRecorder support
+                if (!MediaRecorder.isTypeSupported('audio/webm')) {
+                    updateStatus('⚠️ Warning: audio/webm not supported, using default format', 'info');
+                }
+                
+            } catch (error) {
+                updateStatus(`❌ Error getting microphone permission: ${error.message}`, 'error');
+                console.error('Permission error:', error);
+            }
+        });
+        
+        recordBtn.addEventListener('click', () => {
+            try {
+                updateStatus('🎙️ Starting recording...', 'info');
+                
+                chunks = [];
+                mediaRecorder = new MediaRecorder(stream);
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        chunks.push(event.data);
+                        console.log('Data chunk received:', event.data.size, 'bytes');
+                    }
+                };
+                
+                mediaRecorder.onstop = () => {
+                    updateStatus('🎵 Recording stopped, processing audio...', 'info');
+                    
+                    const blob = new Blob(chunks, { type: 'audio/webm' });
+                    const audioUrl = URL.createObjectURL(blob);
+                    
+                    const audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = audioUrl;
+                    
+                    audioContainer.innerHTML = '';
+                    audioContainer.appendChild(audio);
+                    
+                    updateStatus(`✅ Recording complete! Size: ${blob.size} bytes`, 'success');
+                    
+                    // Re-enable recording
+                    recordBtn.disabled = false;
+                    stopBtn.disabled = true;
+                };
+                
+                mediaRecorder.onerror = (event) => {
+                    updateStatus(`❌ Recording error: ${event.error}`, 'error');
+                    console.error('MediaRecorder error:', event.error);
+                };
+                
+                mediaRecorder.start();
+                updateStatus('🔴 Recording in progress...', 'info');
+                recordBtn.disabled = true;
+                stopBtn.disabled = false;
+                
+            } catch (error) {
+                updateStatus(`❌ Error starting recording: ${error.message}`, 'error');
+                console.error('Recording error:', error);
+            }
+        });
+        
+        stopBtn.addEventListener('click', () => {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                updateStatus('⏹️ Stopping recording...', 'info');
+            }
+        });
+        
+        // Check browser compatibility
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            updateStatus('❌ Browser does not support getUserMedia API', 'error');
+        } else if (!window.MediaRecorder) {
+            updateStatus('❌ Browser does not support MediaRecorder API', 'error');
+        } else {
+            updateStatus('✅ Browser supports audio recording APIs', 'success');
+        }
+    </script>
+</body>
+</html>

@@ -23,7 +23,11 @@ export interface Message {
   sender_id: string
   chat_id: string
   timestamp: string
-  message_type: 'text' | 'image' | 'file'
+  message_type: 'text' | 'image' | 'file' | 'voice'
+  file_url?: string
+  file_name?: string
+  voice_duration?: number
+  voice_url?: string
 }
 
 export interface LoginResponse {

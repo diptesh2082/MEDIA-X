@@ -15,7 +15,6 @@ import {
   Toolbar,
   IconButton,
   Badge,
-  Fade,
 } from '@mui/material'
 import {
   Send as SendIcon,
@@ -62,16 +61,30 @@ function ChatPage() {
   useEffect(() => {
     const loadChats = async () => {
       try {
+        console.log('🚀 [ChatPage] Loading chats...')
+        
+        // Ensure token exists before making API call
+        const token = localStorage.getItem('token')
+        if (!token) {
+          console.warn('⚠️ [ChatPage] No token found, waiting...')
+          setTimeout(() => loadChats(), 500)
+          return
+        }
+        
+        console.log('🔑 [ChatPage] Token found, making API call')
         const chatsData = await getChats()
+        console.log('✅ [ChatPage] Loaded chats:', chatsData.length, 'chats')
+        console.log('📋 [ChatPage] Chat data:', chatsData)
         setChats(chatsData)
       } catch (error) {
-        console.error('Failed to load chats:', error)
+        console.error('❌ [ChatPage] Failed to load chats:', error)
       } finally {
         setLoading(false)
       }
     }
 
-    loadChats()
+    // Add a small delay to ensure token is set after authentication
+    setTimeout(loadChats, 100)
   }, [setChats])
 
   // Auto-scroll to bottom when messages change
@@ -129,11 +142,41 @@ function ChatPage() {
     )
   }
 
+  const demoMode = (typeof window !== 'undefined' && (window as any).__MEDIA_X_DEMO__) || /[?&]demo=1/i.test(typeof window !== 'undefined' ? window.location.search : '')
+
   return (
     <ParallaxBackground variant="chat">
       <Box sx={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
+        {demoMode && (
+          <Box sx={{
+            position: 'fixed',
+            top: 8,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 2000,
+            background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
+            color: 'white',
+            px: 3,
+            py: 1,
+            borderRadius: 999,
+            fontSize: 13,
+            fontWeight: 500,
+            boxShadow: '0 4px 18px -4px rgba(0,0,0,0.3)',
+            letterSpacing: 0.5,
+          }}>
+            Demo Mode · Fake data (add ?demo=1 to force)
+          </Box>
+        )}
         {/* Header */}
-        <Fade in timeout={800}>
+        <Box 
+          sx={{ 
+            animation: 'slideDown 0.8s ease-out',
+            '@keyframes slideDown': {
+              from: { opacity: 0, transform: 'translateY(-20px)' },
+              to: { opacity: 1, transform: 'translateY(0)' },
+            },
+          }}
+        >
           <FloatingCard depth={3} hover={false}>
             <AppBar 
               position="static" 
@@ -193,14 +236,22 @@ function ChatPage() {
               </Toolbar>
             </AppBar>
           </FloatingCard>
-        </Fade>
+        </Box>
 
         {/* Main Content */}
         <Box sx={{ flex: 1, p: 2, overflow: 'hidden' }}>
           <Grid container spacing={2} sx={{ height: '100%' }}>
             {/* Chat List */}
             <Grid item xs={12} md={4}>
-              <Fade in timeout={1000}>
+              <Box 
+                sx={{ 
+                  animation: 'slideInLeft 1.0s ease-out',
+                  '@keyframes slideInLeft': {
+                    from: { opacity: 0, transform: 'translateX(-30px)' },
+                    to: { opacity: 1, transform: 'translateX(0)' },
+                  },
+                }}
+              >
                 <FloatingCard depth={2} delay={0.3}>
                   <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                     <Box sx={{ p: 2, borderBottom: '1px solid rgba(0, 0, 0, 0.1)' }}>
@@ -287,12 +338,20 @@ function ChatPage() {
                     </List>
                   </Box>
                 </FloatingCard>
-              </Fade>
+              </Box>
             </Grid>
 
             {/* Messages Area */}
             <Grid item xs={12} md={8}>
-              <Fade in timeout={1200}>
+              <Box 
+                sx={{ 
+                  animation: 'slideInRight 1.2s ease-out',
+                  '@keyframes slideInRight': {
+                    from: { opacity: 0, transform: 'translateX(30px)' },
+                    to: { opacity: 1, transform: 'translateX(0)' },
+                  },
+                }}
+              >
                 <FloatingCard depth={1} delay={0.6}>
                   <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                     {selectedChat ? (
@@ -454,7 +513,7 @@ function ChatPage() {
                     )}
                   </Box>
                 </FloatingCard>
-              </Fade>
+              </Box>
             </Grid>
           </Grid>
         </Box>

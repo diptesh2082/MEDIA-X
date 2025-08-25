@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Box, CircularProgress, Typography, Fade } from '@mui/material'
+import { Box, CircularProgress, Typography } from '@mui/material'
 import LoginPage from './pages/LoginPage'
 import ChatPage from './pages/ChatPage'
 import { useAuthStore } from './store/authStore'
@@ -7,23 +7,47 @@ import ParallaxBackground from './components/ParallaxBackground'
 import FloatingCard from './components/FloatingCard'
 
 function App() {
-  const { isAuthenticated, setToken } = useAuthStore()
+  const { isAuthenticated, setToken, setUser } = useAuthStore()
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Check for existing token in localStorage
+    // Check for demo mode first
+    if (typeof window !== 'undefined' && /[?&]demo=1/i.test(window.location.search)) {
+      console.log('🧪 Demo mode detected - auto-authenticating')
+      setToken('demo-token-12345')
+      setUser({ id: 'demo-user-id', phone: '+91-demo', name: 'Demo User' })
+      setTimeout(() => setLoading(false), 500)
+      return
+    }
+    
+    // Check for existing token in localStorage or persist storage
     try {
-      const token = localStorage.getItem('token')
-      if (token) {
+      let token = localStorage.getItem('token')
+      
+      // If not in localStorage, check Zustand persist storage
+      if (!token) {
+        const authStorage = localStorage.getItem('auth-storage')
+        if (authStorage) {
+          const parsed = JSON.parse(authStorage)
+          token = parsed.state?.token || parsed.token
+          
+          // If found in persist storage, restore to localStorage
+          if (token) {
+            localStorage.setItem('token', token)
+            setToken(token)
+          }
+        }
+      } else {
+        // Token exists in localStorage, make sure auth store is updated
         setToken(token)
       }
     } catch (error) {
-      console.error('Error loading token from localStorage:', error)
+      console.error('Error loading token:', error)
     } finally {
       // Add a small delay for better UX
       setTimeout(() => setLoading(false), 1000)
     }
-  }, [setToken])
+  }, [setToken, setUser])
 
   if (loading) {
     return (
@@ -41,7 +65,15 @@ function App() {
             left: 0,
           }}
         >
-          <Fade in timeout={600}>
+          <Box 
+            sx={{ 
+              animation: 'fadeIn 0.6s ease-out',
+              '@keyframes fadeIn': {
+                from: { opacity: 0, transform: 'translateY(20px)' },
+                to: { opacity: 1, transform: 'translateY(0)' },
+              },
+            }}
+          >
             <FloatingCard depth={3} delay={0.5}>
               <Box sx={{ p: 4, textAlign: 'center' }}>
                 <Box
@@ -93,7 +125,7 @@ function App() {
                 </Typography>
               </Box>
             </FloatingCard>
-          </Fade>
+          </Box>
         </Box>
       </ParallaxBackground>
     )
@@ -108,11 +140,18 @@ function App() {
         flexDirection: 'column',
       }}
     >
-      <Fade in timeout={800}>
-        <Box sx={{ flex: 1 }}>
-          {isAuthenticated ? <ChatPage /> : <LoginPage />}
-        </Box>
-      </Fade>
+      <Box 
+        sx={{ 
+          flex: 1,
+          animation: 'slideIn 0.8s ease-out',
+          '@keyframes slideIn': {
+            from: { opacity: 0, transform: 'translateY(30px)' },
+            to: { opacity: 1, transform: 'translateY(0)' },
+          },
+        }}
+      >
+        {isAuthenticated ? <ChatPage /> : <LoginPage />}
+      </Box>
     </Box>
   )
 }

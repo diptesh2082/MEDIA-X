@@ -6,9 +6,9 @@ import {
   Typography,
   Alert,
   Container,
-  Fade,
   Avatar,
   LinearProgress,
+  CircularProgress,
 } from '@mui/material'
 import {
   Phone as PhoneIcon,
@@ -21,7 +21,7 @@ import ParallaxBackground from '../components/ParallaxBackground'
 import FloatingCard from '../components/FloatingCard'
 
 function LoginPage() {
-  const [activeStep, setActiveStep] = useState(0)
+  const [step, setStep] = useState<'phone' | 'otp'>('phone')
   const [phone, setPhone] = useState('')
   const [otp, setOtp] = useState('')
   const [loading, setLoading] = useState(false)
@@ -30,8 +30,8 @@ function LoginPage() {
   const { setToken, setUser } = useAuthStore()
 
   const handleSendOTP = async () => {
-    if (!phone.trim()) {
-      setError('Please enter a valid phone number')
+    if (!phone) {
+      setError('Please enter your phone number')
       return
     }
 
@@ -40,7 +40,7 @@ function LoginPage() {
 
     try {
       await loginUser(phone)
-      setActiveStep(1)
+      setStep('otp')
     } catch (err: any) {
       setError(err.message || 'Failed to send OTP')
     } finally {
@@ -49,7 +49,7 @@ function LoginPage() {
   }
 
   const handleVerifyOTP = async () => {
-    if (!otp.trim()) {
+    if (!otp) {
       setError('Please enter the OTP')
       return
     }
@@ -60,11 +60,7 @@ function LoginPage() {
     try {
       const response = await verifyOTP(phone, otp)
       setToken(response.token)
-      setUser({
-        id: response.user.id,
-        phone: response.user.phone,
-        name: response.user.name,
-      })
+      setUser(response.user)
     } catch (err: any) {
       setError(err.message || 'Invalid OTP')
     } finally {
@@ -72,335 +68,318 @@ function LoginPage() {
     }
   }
 
-  const handleKeyPress = (event: React.KeyboardEvent) => {
-    if (event.key === 'Enter') {
-      if (activeStep === 0) {
-        handleSendOTP()
-      } else {
-        handleVerifyOTP()
-      }
-    }
-  }
-
   return (
     <ParallaxBackground variant="primary">
-      <Container maxWidth="sm" sx={{ py: 4 }}>
-        {/* Floating Logo */}
-        <Fade in timeout={1000}>
-          <Box sx={{ textAlign: 'center', mb: 4 }}>
-            <FloatingCard depth={3} delay={0.5}>
-              <Box sx={{ p: 3 }}>
-                <Avatar
+      <Container maxWidth="sm">
+        <Box
+          sx={{
+            minHeight: '100vh',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'center',
+            py: 4,
+          }}
+        >
+          {/* Hero Section */}
+          <Box 
+            sx={{ 
+              textAlign: 'center', 
+              mb: 4,
+              animation: 'fadeInDown 1.0s ease-out',
+              '@keyframes fadeInDown': {
+                from: { opacity: 0, transform: 'translateY(-30px)' },
+                to: { opacity: 1, transform: 'translateY(0)' },
+              },
+            }}
+          >
+            <FloatingCard depth={3} delay={0.2}>
+              <Box sx={{ p: 4 }}>
+                <Box
                   sx={{
-                    width: 100,
-                    height: 100,
-                    margin: '0 auto',
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                    fontSize: '3rem',
-                    mb: 2,
+                    display: 'flex',
+                    justifyContent: 'center',
+                    gap: 2,
+                    mb: 3,
                   }}
                 >
-                  <WhatsAppIcon sx={{ fontSize: '3rem' }} />
-                </Avatar>
+                  <Avatar
+                    sx={{
+                      bgcolor: 'primary.main',
+                      width: 60,
+                      height: 60,
+                      background: 'linear-gradient(135deg, #25D366 0%, #128C7E 100%)',
+                    }}
+                  >
+                    <WhatsAppIcon sx={{ fontSize: 30 }} />
+                  </Avatar>
+                  <Avatar
+                    sx={{
+                      bgcolor: 'secondary.main',
+                      width: 60,
+                      height: 60,
+                      background: 'linear-gradient(135deg, #00B900 0%, #009900 100%)',
+                    }}
+                  >
+                    <Typography sx={{ fontSize: 14, fontWeight: 'bold' }}>LINE</Typography>
+                  </Avatar>
+                  <Avatar
+                    sx={{
+                      bgcolor: 'success.main',
+                      width: 60,
+                      height: 60,
+                      background: 'linear-gradient(135deg, #1AAD19 0%, #128807 100%)',
+                    }}
+                  >
+                    <Typography sx={{ fontSize: 12, fontWeight: 'bold' }}>微信</Typography>
+                  </Avatar>
+                </Box>
+                
                 <Typography 
-                  variant="h2" 
-                  sx={{
+                  variant="h3" 
+                  sx={{ 
                     background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                     backgroundClip: 'text',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
                     fontWeight: 800,
-                    mb: 1,
+                    mb: 2,
+                    letterSpacing: '-0.02em',
                   }}
                 >
                   Media-X
                 </Typography>
+                
                 <Typography 
                   variant="h6" 
-                  color="text.secondary" 
-                  sx={{ fontWeight: 300 }}
+                  sx={{ 
+                    color: 'text.secondary',
+                    fontWeight: 400,
+                    mb: 1,
+                  }}
                 >
-                  Connect • Chat • Share
+                  The Future of Social Communication
+                </Typography>
+                
+                <Typography 
+                  variant="body2" 
+                  sx={{ 
+                    color: 'text.secondary',
+                    opacity: 0.8,
+                    maxWidth: 400,
+                    mx: 'auto',
+                  }}
+                >
+                  Combining the best of WhatsApp, Line, and WeChat for the Indian market
                 </Typography>
               </Box>
             </FloatingCard>
           </Box>
-        </Fade>
 
-        {/* Main Form Card */}
-        <Fade in timeout={1200}>
-          <FloatingCard depth={2} delay={1}>
-            <Box sx={{ p: 4 }}>
-              {loading && (
-                <LinearProgress 
-                  sx={{ 
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    borderRadius: '12px 12px 0 0',
-                  }}
-                />
-              )}
-
-              {/* Step Indicator */}
-              <Box sx={{ display: 'flex', justifyContent: 'center', mb: 4 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <Avatar
-                    sx={{
-                      width: 40,
-                      height: 40,
-                      background: activeStep >= 0 
-                        ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
-                        : 'rgba(0,0,0,0.12)',
-                      transition: 'all 0.3s ease',
-                    }}
-                  >
-                    <PhoneIcon />
-                  </Avatar>
-                  <Box
-                    sx={{
-                      width: 40,
-                      height: 2,
-                      background: activeStep >= 1 
-                        ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
-                        : 'rgba(0,0,0,0.12)',
-                      transition: 'all 0.3s ease',
-                    }}
-                  />
-                  <Avatar
-                    sx={{
-                      width: 40,
-                      height: 40,
-                      background: activeStep >= 1 
-                        ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
-                        : 'rgba(0,0,0,0.12)',
-                      transition: 'all 0.3s ease',
-                    }}
-                  >
-                    <SecurityIcon />
-                  </Avatar>
-                </Box>
-              </Box>
-
-              {/* Error Alert */}
-              {error && (
-                <Fade in timeout={300}>
-                  <Alert 
-                    severity="error" 
+          {/* Login Form */}
+          <Box 
+            sx={{ 
+              width: '100%',
+              animation: 'fadeInUp 1.2s ease-out',
+              '@keyframes fadeInUp': {
+                from: { opacity: 0, transform: 'translateY(30px)' },
+                to: { opacity: 1, transform: 'translateY(0)' },
+              },
+            }}
+          >
+            <FloatingCard depth={2} delay={0.5}>
+              <Box sx={{ p: 4 }}>
+                {step === 'phone' ? (
+                  <Box 
                     sx={{ 
-                      mb: 3,
-                      borderRadius: 2,
-                      background: 'rgba(255, 76, 81, 0.1)',
-                      border: '1px solid rgba(255, 76, 81, 0.2)',
+                      animation: 'slideIn 0.3s ease-out',
+                      '@keyframes slideIn': {
+                        from: { opacity: 0, transform: 'translateX(-20px)' },
+                        to: { opacity: 1, transform: 'translateX(0)' },
+                      },
                     }}
                   >
-                    {error}
-                  </Alert>
-                </Fade>
-              )}
-
-              {/* Phone Number Step */}
-              {activeStep === 0 ? (
-                <Fade in timeout={600}>
-                  <Box>
-                    <Typography 
-                      variant="h5" 
-                      sx={{ 
-                        textAlign: 'center',
-                        mb: 3,
-                        fontWeight: 600,
-                        color: 'text.primary'
-                      }}
-                    >
-                      Enter Your Phone Number
-                    </Typography>
-                    
-                    <TextField
-                      fullWidth
-                      label="Phone Number"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      onKeyPress={handleKeyPress}
-                      placeholder="+91 98765 43210"
-                      helperText="Enter with country code (e.g., +91 for India) or 10-digit number"
-                      variant="outlined"
-                      sx={{ 
-                        mb: 4,
-                        '& .MuiOutlinedInput-root': {
-                          borderRadius: 2,
-                          background: 'rgba(255, 255, 255, 0.8)',
-                          fontSize: '1.1rem',
-                          '&:hover': {
-                            background: 'rgba(255, 255, 255, 0.9)',
-                          },
-                          '&.Mui-focused': {
-                            background: 'rgba(255, 255, 255, 1)',
-                          }
-                        },
-                      }}
-                      disabled={loading}
-                    />
-                    
-                    <Button
-                      fullWidth
-                      variant="contained"
-                      onClick={handleSendOTP}
-                      disabled={loading || !phone.trim()}
-                      size="large"
-                      sx={{
-                        py: 2,
-                        fontSize: '1.1rem',
-                        borderRadius: 2,
-                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                        '&:hover': {
-                          background: 'linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%)',
-                          transform: 'translateY(-2px)',
-                          boxShadow: '0 8px 25px rgba(102, 126, 234, 0.4)',
-                        },
-                        transition: 'all 0.3s ease',
-                      }}
-                    >
-                      {loading ? 'Sending...' : 'Send OTP'}
-                    </Button>
-                  </Box>
-                </Fade>
-              ) : (
-                /* OTP Verification Step */
-                <Fade in timeout={600}>
-                  <Box>
-                    <Box sx={{ textAlign: 'center', mb: 4 }}>
+                    <Box sx={{ textAlign: 'center', mb: 3 }}>
                       <Avatar
                         sx={{
-                          width: 80,
-                          height: 80,
-                          margin: '0 auto 16px',
+                          bgcolor: 'primary.main',
+                          width: 56,
+                          height: 56,
+                          mx: 'auto',
+                          mb: 2,
                           background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                         }}
                       >
-                        <SecurityIcon sx={{ fontSize: '2.5rem' }} />
+                        <PhoneIcon />
                       </Avatar>
-                      
-                      <Typography variant="h5" sx={{ fontWeight: 600, mb: 2 }}>
-                        Verify Your Phone
+                      <Typography variant="h5" fontWeight={600} gutterBottom>
+                        Welcome Back
                       </Typography>
-                      
-                      <Typography variant="body1" color="text.secondary" sx={{ mb: 1 }}>
-                        Enter the 6-digit code sent to
-                      </Typography>
-                      
-                      <Typography 
-                        variant="h6" 
-                        sx={{ 
-                          fontWeight: 600,
-                          color: 'primary.main',
-                        }}
-                      >
-                        {phone}
+                      <Typography variant="body2" color="text.secondary">
+                        Enter your phone number to continue
                       </Typography>
                     </Box>
-                    
-                    <TextField
-                      fullWidth
-                      label="Enter OTP"
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      onKeyPress={handleKeyPress}
-                      variant="outlined"
-                      sx={{ 
-                        mb: 4,
-                        '& .MuiOutlinedInput-root': {
-                          borderRadius: 2,
-                          background: 'rgba(255, 255, 255, 0.8)',
-                          fontSize: '2rem',
-                          letterSpacing: '1rem',
-                          textAlign: 'center',
-                          '&:hover': {
-                            background: 'rgba(255, 255, 255, 0.9)',
-                          },
-                          '&.Mui-focused': {
-                            background: 'rgba(255, 255, 255, 1)',
-                          }
-                        },
-                        '& .MuiOutlinedInput-input': {
-                          textAlign: 'center',
-                          padding: '20px 14px',
-                        }
-                      }}
-                      disabled={loading}
-                      inputProps={{ 
-                        maxLength: 6,
-                        style: { textAlign: 'center' }
-                      }}
-                      placeholder="000000"
-                    />
-                    
-                    <Box sx={{ display: 'flex', gap: 2 }}>
-                      <Button
-                        variant="outlined"
-                        onClick={() => {
-                          setActiveStep(0)
-                          setOtp('')
-                          setError('')
-                        }}
+
+                    <Box component="form" onSubmit={(e) => { e.preventDefault(); handleSendOTP(); }}>
+                      <TextField
+                        fullWidth
+                        label="Phone Number"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="+91 98765 43210"
                         disabled={loading}
-                        sx={{ 
-                          flex: 1,
-                          py: 2,
-                          borderRadius: 2,
-                          borderColor: 'rgba(102, 126, 234, 0.3)',
-                          color: 'primary.main',
-                          '&:hover': {
-                            borderColor: 'primary.main',
-                            background: 'rgba(102, 126, 234, 0.05)',
-                          }
+                        sx={{ mb: 2 }}
+                        InputProps={{
+                          startAdornment: <PhoneIcon sx={{ mr: 1, color: 'text.secondary' }} />,
                         }}
-                      >
-                        Back
-                      </Button>
-                      
+                      />
+
+                      {error && (
+                        <Alert severity="error" sx={{ mb: 2 }}>
+                          {error}
+                        </Alert>
+                      )}
+
                       <Button
+                        type="submit"
+                        fullWidth
                         variant="contained"
-                        onClick={handleVerifyOTP}
-                        disabled={loading || otp.length !== 6}
-                        sx={{ 
-                          flex: 2,
-                          py: 2,
-                          fontSize: '1.1rem',
-                          borderRadius: 2,
+                        size="large"
+                        disabled={loading}
+                        sx={{
+                          py: 1.5,
                           background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                           '&:hover': {
-                            background: 'linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%)',
-                            transform: 'translateY(-2px)',
-                            boxShadow: '0 8px 25px rgba(102, 126, 234, 0.4)',
+                            background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
                           },
-                          transition: 'all 0.3s ease',
                         }}
                       >
-                        {loading ? 'Verifying...' : 'Verify & Continue'}
+                        {loading ? <CircularProgress size={24} color="inherit" /> : 'Send OTP'}
                       </Button>
                     </Box>
                   </Box>
-                </Fade>
-              )}
-            </Box>
-          </FloatingCard>
-        </Fade>
+                ) : (
+                  <Box 
+                    sx={{ 
+                      animation: 'slideIn 0.6s ease-out',
+                      '@keyframes slideIn': {
+                        from: { opacity: 0, transform: 'translateX(20px)' },
+                        to: { opacity: 1, transform: 'translateX(0)' },
+                      },
+                    }}
+                  >
+                    <Box sx={{ textAlign: 'center', mb: 3 }}>
+                      <Avatar
+                        sx={{
+                          bgcolor: 'secondary.main',
+                          width: 56,
+                          height: 56,
+                          mx: 'auto',
+                          mb: 2,
+                          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        }}
+                      >
+                        <SecurityIcon />
+                      </Avatar>
+                      <Typography variant="h5" fontWeight={600} gutterBottom>
+                        Verify OTP
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        Enter the 6-digit code sent to {phone}
+                      </Typography>
+                    </Box>
 
-        {/* Footer */}
-        <Fade in timeout={1500}>
-          <FloatingCard depth={1} delay={1.5}>
-            <Box sx={{ p: 3, textAlign: 'center' }}>
-              <Typography 
-                variant="caption" 
-                color="text.secondary" 
-                sx={{ fontSize: '0.9rem' }}
-              >
-                By continuing, you agree to our Terms of Service and Privacy Policy
-              </Typography>
-            </Box>
-          </FloatingCard>
-        </Fade>
+                    <Box component="form" onSubmit={(e) => { e.preventDefault(); handleVerifyOTP(); }}>
+                      <TextField
+                        fullWidth
+                        label="Enter OTP"
+                        value={otp}
+                        onChange={(e) => setOtp(e.target.value)}
+                        placeholder="123456"
+                        disabled={loading}
+                        sx={{ mb: 2 }}
+                        inputProps={{ maxLength: 6 }}
+                      />
+
+                      {error && (
+                        <Alert severity="error" sx={{ mb: 2 }}>
+                          {error}
+                        </Alert>
+                      )}
+
+                      <Box sx={{ display: 'flex', gap: 2 }}>
+                        <Button
+                          fullWidth
+                          variant="outlined"
+                          onClick={() => setStep('phone')}
+                          disabled={loading}
+                          sx={{ py: 1.5 }}
+                        >
+                          Back
+                        </Button>
+                        <Button
+                          type="submit"
+                          fullWidth
+                          variant="contained"
+                          disabled={loading}
+                          sx={{
+                            py: 1.5,
+                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                            '&:hover': {
+                              background: 'linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%)',
+                            },
+                          }}
+                        >
+                          {loading ? <CircularProgress size={24} color="inherit" /> : 'Verify & Login'}
+                        </Button>
+                      </Box>
+                    </Box>
+                  </Box>
+                )}
+              </Box>
+            </FloatingCard>
+          </Box>
+
+          {/* Footer */}
+          <Box 
+            sx={{ 
+              mt: 4, 
+              textAlign: 'center',
+              animation: 'fadeIn 1.5s ease-out',
+              '@keyframes fadeIn': {
+                from: { opacity: 0 },
+                to: { opacity: 1 },
+              },
+            }}
+          >
+            <FloatingCard depth={1} delay={1.0}>
+              <Box sx={{ p: 3 }}>
+                <Typography variant="body2" color="text.secondary" gutterBottom>
+                  🚀 Features Coming Soon
+                </Typography>
+                <Box sx={{ display: 'flex', justifyContent: 'center', gap: 3, flexWrap: 'wrap' }}>
+                  <Typography variant="caption" color="text.secondary">💬 Real-time Messaging</Typography>
+                  <Typography variant="caption" color="text.secondary">💳 Digital Payments</Typography>
+                  <Typography variant="caption" color="text.secondary">🎮 Mini-Games</Typography>
+                  <Typography variant="caption" color="text.secondary">🌐 Regional Languages</Typography>
+                </Box>
+              </Box>
+            </FloatingCard>
+          </Box>
+
+          {loading && (
+            <LinearProgress 
+              sx={{ 
+                position: 'fixed', 
+                top: 0, 
+                left: 0, 
+                right: 0, 
+                zIndex: 9999,
+                background: 'linear-gradient(90deg, #667eea 0%, #764ba2 100%)',
+              }} 
+            />
+          )}
+        </Box>
       </Container>
     </ParallaxBackground>
   )

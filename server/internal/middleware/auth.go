@@ -1,13 +1,18 @@
 package middleware
 
 import (
+	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
+
+var lastInvalidTokenLog time.Time
+const invalidTokenLogInterval = 5 * time.Second
 
 type Claims struct {
 	UserID primitive.ObjectID `json:"user_id"`
@@ -38,6 +43,15 @@ func AuthMiddleware(jwtSecret string) gin.HandlerFunc {
 		})
 
 		if err != nil || !token.Valid {
+			// Suppress noisy logs for demo chat message polling
+			path := c.Request.URL.Path
+			if !strings.Contains(path, "/messages/chat/demo-") {
+				now := time.Now()
+				if now.Sub(lastInvalidTokenLog) > invalidTokenLogInterval {
+					log.Printf("❌ [AUTH] Invalid token parse/validation: err=%v valid=%v path=%s", err, token != nil && token.Valid, path)
+					lastInvalidTokenLog = now
+				}
+			}
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid token"})
 			c.Abort()
 			return

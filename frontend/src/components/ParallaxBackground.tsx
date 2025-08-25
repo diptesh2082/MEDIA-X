@@ -45,6 +45,8 @@ export default function ParallaxBackground({ children, variant = 'primary' }: Pa
         position: 'relative',
         minHeight: '100vh',
         overflow: 'hidden',
+        willChange: 'transform', // Optimize animations
+        transform: 'translateZ(0)', // Force hardware acceleration
         ...getBackgroundStyle(),
         '&::before': {
           content: '""',
@@ -59,6 +61,7 @@ export default function ParallaxBackground({ children, variant = 'primary' }: Pa
           `,
           animation: 'parallaxFloat 20s ease-in-out infinite',
           zIndex: 1,
+          willChange: 'transform',
         },
         '&::after': {
           content: '""',
@@ -73,21 +76,29 @@ export default function ParallaxBackground({ children, variant = 'primary' }: Pa
           `,
           animation: 'parallaxFloat 15s ease-in-out infinite reverse',
           zIndex: 2,
+          willChange: 'transform',
         },
         '@keyframes parallaxFloat': {
           '0%, 100%': {
-            transform: 'translate(0, 0) scale(1)',
+            transform: 'translate3d(0, 0, 0) scale(1)',
           },
           '33%': {
-            transform: 'translate(30px, -30px) scale(1.1)',
+            transform: 'translate3d(30px, -30px, 0) scale(1.1)',
           },
           '66%': {
-            transform: 'translate(-20px, 20px) scale(0.9)',
+            transform: 'translate3d(-20px, 20px, 0) scale(0.9)',
           },
         },
       }}
     >
-      <Box sx={{ position: 'relative', zIndex: 10 }}>
+      <Box 
+        sx={{ 
+          position: 'relative', 
+          zIndex: 10,
+          height: '100%',
+          minHeight: 'inherit',
+        }}
+      >
         {children}
       </Box>
     </Box>

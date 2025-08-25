@@ -19,17 +19,17 @@ export default function FloatingCard({
       case 1:
         return {
           boxShadow: '0 4px 20px rgba(0, 0, 0, 0.1)',
-          transform: 'translateY(0px)',
+          transform: 'translate3d(0, 0px, 0)',
         }
       case 2:
         return {
           boxShadow: '0 8px 30px rgba(0, 0, 0, 0.15)',
-          transform: 'translateY(-5px)',
+          transform: 'translate3d(0, -5px, 0)',
         }
       case 3:
         return {
           boxShadow: '0 12px 40px rgba(0, 0, 0, 0.2)',
-          transform: 'translateY(-10px)',
+          transform: 'translate3d(0, -10px, 0)',
         }
       default:
         return {}
@@ -48,24 +48,25 @@ export default function FloatingCard({
         transition: 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
         animation: `parallaxFloat${depth} 6s ease-in-out infinite`,
         animationDelay: `${delay}s`,
+        willChange: 'transform',
         ...getDepthStyles(),
         ...(hover && {
           '&:hover': {
-            transform: `translateY(-${5 + depth * 2}px) scale(1.02)`,
+            transform: `translate3d(0, -${5 + depth * 2}px, 0) scale(1.02)`,
             boxShadow: `0 ${8 + depth * 4}px ${30 + depth * 10}px rgba(0, 0, 0, ${0.1 + depth * 0.05})`,
           },
         }),
         '@keyframes parallaxFloat1': {
-          '0%, 100%': { transform: 'translateY(0px)' },
-          '50%': { transform: 'translateY(-3px)' },
+          '0%, 100%': { transform: 'translate3d(0, 0px, 0)' },
+          '50%': { transform: 'translate3d(0, -3px, 0)' },
         },
         '@keyframes parallaxFloat2': {
-          '0%, 100%': { transform: 'translateY(-5px)' },
-          '50%': { transform: 'translateY(-8px)' },
+          '0%, 100%': { transform: 'translate3d(0, -5px, 0)' },
+          '50%': { transform: 'translate3d(0, -8px, 0)' },
         },
         '@keyframes parallaxFloat3': {
-          '0%, 100%': { transform: 'translateY(-10px)' },
-          '50%': { transform: 'translateY(-15px)' },
+          '0%, 100%': { transform: 'translate3d(0, -10px, 0)' },
+          '50%': { transform: 'translate3d(0, -15px, 0)' },
         },
       }}
     >

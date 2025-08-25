@@ -17,16 +17,25 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       token: null,
       user: null,
-      setToken: (token: string) => 
-        set({ token, isAuthenticated: true }),
+      setToken: (token: string) => {
+        console.log('🔑 [AuthStore] Setting token:', token.substring(0, 20) + '...')
+        // Store in localStorage first for API compatibility
+        localStorage.setItem('token', token)
+        console.log('✅ [AuthStore] Token saved to localStorage')
+        set({ token, isAuthenticated: true })
+        console.log('✅ [AuthStore] Auth state updated')
+      },
       setUser: (user) => 
         set({ user }),
-      logout: () => 
+      logout: () => {
+        // Clear from localStorage
+        localStorage.removeItem('token')
         set({ 
           isAuthenticated: false, 
           token: null, 
           user: null 
-        }),
+        })
+      },
     }),
     {
       name: 'auth-storage',

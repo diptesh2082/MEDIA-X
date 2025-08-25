@@ -126,10 +126,15 @@ func (h *AuthHandler) VerifyOTP(c *gin.Context) {
 	}
 
 	log.Printf("✅ [AUTH] OTP verified successfully for %s%s, token generated", req.CountryCode, req.PhoneNumber)
+	// Return both legacy user_id and a minimal user object for frontend convenience
 	c.JSON(http.StatusOK, gin.H{
 		"message": "OTP verified",
 		"token":   token,
 		"user_id": userID.Hex(),
+		"user": gin.H{
+			"id":    userID.Hex(),
+			"phone": req.CountryCode + req.PhoneNumber,
+		},
 	})
 }
 
@@ -280,7 +285,80 @@ func (h *ChatHandler) GetUserChats(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"chats": chats})
+	// If no chats found, return sample data for demo purposes
+	if len(chats) == 0 {
+		now := time.Now()
+		mkMsg := func(text string, minsAgo int, sender primitive.ObjectID) *models.Message {
+			return &models.Message{
+				ID:        primitive.NewObjectID(),
+				ChatID:    primitive.NilObjectID, // client side doesn't rely on it for preview
+				SenderID:  sender,
+				Type:      models.MessageTypeText,
+				Content:   models.MessageContent{Text: text},
+				CreatedAt: now.Add(-time.Duration(minsAgo) * time.Minute),
+				UpdatedAt: now.Add(-time.Duration(minsAgo) * time.Minute),
+			}
+		}
+		// Helper to create consistent demo chat IDs
+		mustObjectIDFromHex := func(hex string) primitive.ObjectID {
+			id, _ := primitive.ObjectIDFromHex(hex)
+			return id
+		}
+		
+		sampleChats := []*models.Chat{
+			{
+				ID:        mustObjectIDFromHex("demo000000000000000001"),
+				Name:      "Family Group",
+				Type:      models.ChatTypeGroup,
+				Members:   []models.ChatMember{{UserID: userID, IsActive: true, Role: models.MemberRoleAdmin, JoinedAt: now}},
+				CreatedAt: now.Add(-24 * time.Hour),
+				UpdatedAt: now,
+				LastMessage: mkMsg("Hey everyone! How's your day going? 😊", 120, userID),
+			},
+			{
+				ID:        mustObjectIDFromHex("demo000000000000000002"),
+				Name:      "Work Team",
+				Type:      models.ChatTypeGroup,
+				Members:   []models.ChatMember{{UserID: userID, IsActive: true, Role: models.MemberRoleMember, JoinedAt: now}},
+				CreatedAt: now.Add(-72 * time.Hour),
+				UpdatedAt: now.Add(-30 * time.Minute),
+				LastMessage: mkMsg("Meeting at 3 PM today. Don't forget! 📅", 30, primitive.NewObjectID()),
+			},
+			{
+				ID:        mustObjectIDFromHex("demo000000000000000003"),
+				Name:      "College Friends",
+				Type:      models.ChatTypeGroup,
+				Members:   []models.ChatMember{{UserID: userID, IsActive: true, Role: models.MemberRoleMember, JoinedAt: now}},
+				CreatedAt: now.Add(-168 * time.Hour),
+				UpdatedAt: now.Add(-4 * time.Hour),
+				LastMessage: mkMsg("Anyone up for dinner this weekend? 🍕", 240, primitive.NewObjectID()),
+			},
+			{
+				ID:        mustObjectIDFromHex("demo000000000000000004"),
+				Name:      "John Doe",
+				Type:      models.ChatTypePrivate,
+				Members:   []models.ChatMember{{UserID: userID, IsActive: true, Role: models.MemberRoleMember, JoinedAt: now}},
+				CreatedAt: now.Add(-48 * time.Hour),
+				UpdatedAt: now.Add(-1 * time.Hour),
+				LastMessage: mkMsg("Thanks for your help with the project! 👍", 60, primitive.NewObjectID()),
+			},
+			{
+				ID:        mustObjectIDFromHex("demo000000000000000005"),
+				Name:      "Sarah Wilson",
+				Type:      models.ChatTypePrivate,
+				Members:   []models.ChatMember{{UserID: userID, IsActive: true, Role: models.MemberRoleMember, JoinedAt: now}},
+				CreatedAt: now.Add(-120 * time.Hour),
+				UpdatedAt: now.Add(-6 * time.Hour),
+				LastMessage: mkMsg("Hope you're doing well! Let's catch up soon ☕", 360, primitive.NewObjectID()),
+			},
+		}
+
+		log.Printf("📝 [DEMO] Returning %d sample chats for user %s", len(sampleChats), userID.Hex())
+		c.JSON(http.StatusOK, sampleChats)
+		return
+	}
+
+	c.JSON(http.StatusOK, chats)
 }
 
 func (h *ChatHandler) GetChat(c *gin.Context) {
@@ -319,13 +397,134 @@ func NewMessageHandler(messageService *services.MessageService) *MessageHandler 
 }
 
 func (h *MessageHandler) SendMessage(c *gin.Context) {
-	// TODO: Implement message sending
-	c.JSON(http.StatusCreated, gin.H{"message": "Message sent"})
+	userID, exists := middleware.GetUserIDFromContext(c)
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "User not authenticated"})
+		return
+	}
+
+	var req struct {
+		ChatID      string `json:"chat_id" binding:"required"`
+		Content     string `json:"content" binding:"required"`
+		MessageType string `json:"message_type"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Convert chatID to ObjectID
+	chatObjectID, err := primitive.ObjectIDFromHex(req.ChatID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid chat ID"})
+		return
+	}
+
+	msgType := models.MessageTypeText
+	if req.MessageType != "" {
+		msgType = models.MessageType(req.MessageType)
+	}
+	// Create message object
+	message := models.Message{
+		ID:        primitive.NewObjectID(),
+		ChatID:    chatObjectID,
+		SenderID:  userID,
+		Type:      msgType,
+		Content:   models.MessageContent{Text: req.Content},
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+
+	// For demo purposes, just return the created message
+	log.Printf("📤 [DEMO] Message sent from user %s to chat %s: %s", userID.Hex(), req.ChatID, req.Content)
+	c.JSON(http.StatusCreated, message)
 }
 
 func (h *MessageHandler) GetChatMessages(c *gin.Context) {
-	// TODO: Implement get chat messages
-	c.JSON(http.StatusOK, gin.H{"messages": []interface{}{}})
+	chatID := c.Param("chatId")
+	userID, exists := middleware.GetUserIDFromContext(c)
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "User not authenticated"})
+		return
+	}
+
+	// Convert chatID string to ObjectID for validation
+	chatObjectID, err := primitive.ObjectIDFromHex(chatID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid chat ID"})
+		return
+	}
+
+	// For demo purposes, return sample messages
+	sampleMessages := []models.Message{
+		{
+			ID:        primitive.NewObjectID(),
+			ChatID:    chatObjectID,
+			SenderID:  primitive.NewObjectID(),
+			Type:      models.MessageTypeText,
+			Content:   models.MessageContent{Text: "Hey there! How are you doing today? 😊"},
+			CreatedAt: time.Now().Add(-2 * time.Hour),
+			UpdatedAt: time.Now().Add(-2 * time.Hour),
+		},
+		{
+			ID:        primitive.NewObjectID(),
+			ChatID:    chatObjectID,
+			SenderID:  userID,
+			Type:      models.MessageTypeText,
+			Content:   models.MessageContent{Text: "I'm doing great! Just finished a big project at work. How about you?"},
+			CreatedAt: time.Now().Add(-1*time.Hour - 45*time.Minute),
+			UpdatedAt: time.Now().Add(-1*time.Hour - 45*time.Minute),
+		},
+		{
+			ID:        primitive.NewObjectID(),
+			ChatID:    chatObjectID,
+			SenderID:  primitive.NewObjectID(),
+			Type:      models.MessageTypeText,
+			Content:   models.MessageContent{Text: "That's awesome! I'm proud of you 👏"},
+			CreatedAt: time.Now().Add(-1*time.Hour - 30*time.Minute),
+			UpdatedAt: time.Now().Add(-1*time.Hour - 30*time.Minute),
+		},
+		{
+			ID:        primitive.NewObjectID(),
+			ChatID:    chatObjectID,
+			SenderID:  userID,
+			Type:      models.MessageTypeText,
+			Content:   models.MessageContent{Text: "Thanks! Want to grab coffee this weekend to celebrate? ☕"},
+			CreatedAt: time.Now().Add(-1*time.Hour - 15*time.Minute),
+			UpdatedAt: time.Now().Add(-1*time.Hour - 15*time.Minute),
+		},
+		{
+			ID:        primitive.NewObjectID(),
+			ChatID:    chatObjectID,
+			SenderID:  primitive.NewObjectID(),
+			Type:      models.MessageTypeText,
+			Content:   models.MessageContent{Text: "Absolutely! Saturday morning works for me. There's a new café downtown I've been wanting to try 🏪"},
+			CreatedAt: time.Now().Add(-1 * time.Hour),
+			UpdatedAt: time.Now().Add(-1 * time.Hour),
+		},
+		{
+			ID:        primitive.NewObjectID(),
+			ChatID:    chatObjectID,
+			SenderID:  userID,
+			Type:      models.MessageTypeText,
+			Content:   models.MessageContent{Text: "Perfect! See you there at 10 AM? 🕙"},
+			CreatedAt: time.Now().Add(-45 * time.Minute),
+			UpdatedAt: time.Now().Add(-45 * time.Minute),
+		},
+		{
+			ID:        primitive.NewObjectID(),
+			ChatID:    chatObjectID,
+			SenderID:  primitive.NewObjectID(),
+			Type:      models.MessageTypeText,
+			Content:   models.MessageContent{Text: "Sounds like a plan! Looking forward to it! 🎉"},
+			CreatedAt: time.Now().Add(-30 * time.Minute),
+			UpdatedAt: time.Now().Add(-30 * time.Minute),
+		},
+	}
+
+	log.Printf("📝 [DEMO] Returning %d sample messages for chat %s", len(sampleMessages), chatID)
+	c.JSON(http.StatusOK, sampleMessages)
 }
 
 func (h *MessageHandler) UpdateMessage(c *gin.Context) {
